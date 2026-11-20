@@ -3,7 +3,10 @@ package dental.ui;
 import dental.exception.DentalException;
 import dental.model.Patient;
 import dental.service.PatientService;
+import dental.util.JournalFichier;
 import java.awt.*;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -153,11 +156,27 @@ public class StatsDialog extends JDialog {
     private void onJournaliser() {
         try {
             // 3. Définition d'un Consumer<Patient>
-            Consumer<Patient> journaliseur = p -> System.out.println(
-                    "[AUDIT-CONSUMER] Dossier audité pour : " + p.getNomComplet() + " (CIN: " + p.getCin() + ")"
-            );
+            // Les mêmes lignes qu'avant vont à la console (comportement inchangé)
+            // et sont collectées pour être écrites dans le journal via java.io (Step 9).
+            List<String> lignesJournal = new ArrayList<>();
+            Consumer<Patient> journaliseur = p -> {
+                String ligne = "[AUDIT-CONSUMER] Dossier audité pour : "
+                        + p.getNomComplet() + " (CIN: " + p.getCin() + ")";
+                System.out.println(ligne);
+                lignesJournal.add(ligne);
+            };
 
             patientService.appliquerSurPatients(journaliseur);
+
+            // Étape 9 — flux de SORTIE (PrintWriter) puis d'ENTREE (BufferedReader)
+            try {
+                JournalFichier.ecrireLignes(lignesJournal);
+                System.out.println("[IO-STREAM] " + JournalFichier.compterLignes()
+                        + " lignes lues depuis dental-audit.log (flux d'entree/sortie java.io)");
+            } catch (IOException e) {
+                // Simple avertissement console : l'interface et le comportement métier restent identiques
+                System.out.println("[IO-STREAM] Journal fichier indisponible : " + e.getMessage());
+            }
 
             JOptionPane.showMessageDialog(this,
                     "Action Consumer<Patient> exécutée avec succès !\n"
