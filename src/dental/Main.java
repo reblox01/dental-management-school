@@ -12,7 +12,7 @@ import javax.swing.UIManager;
 public class Main {
 
     public static void main(String[] args) {
-        // Initialisation de la base de données relationnelle SQLite
+        // Initialisation de la base de données relationnelle MySQL
         DatabaseManager.initialiserBaseDeDonnees();
 
         // Appliquer le look & feel natif du système d'exploitation si disponible

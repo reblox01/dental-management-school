@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Data Access Object (DAO) pour l'entité Patient.
- * Assure la persistance complète dans SQLite avec des requêtes paramétrées (PreparedStatement).
+ * Assure la persistance complète dans MySQL avec des requêtes paramétrées (PreparedStatement).
  */
 public class PatientDAO {
 

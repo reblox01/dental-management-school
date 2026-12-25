@@ -8,7 +8,7 @@ import java.security.NoSuchAlgorithmException;
  * Utilitaires de sécurité (@securly) :
  * - Hachage robuste des mots de passe en SHA-256 avec sel fixe
  * - Comparaison en temps constant pour éviter les attaques par canal auxiliaire (timing attacks)
- * - Empêche le stockage des mots de passe en clair dans la base SQLite
+ * - Empêche le stockage des mots de passe en clair dans la base MySQL
  */
 public final class SecurityUtils {
 

@@ -1,0 +1,9 @@
+# Copiez ce fichier en db.properties si votre MySQL n'utilise pas les
+# valeurs locales par defaut (XAMPP : root sans mot de passe, ou docker-compose.yml).
+# db.properties est ignore par git, ne commitez jamais un vrai mot de passe.
+#
+# Les variables d'environnement DB_URL / DB_USER / DB_PASSWORD ont priorite.
+
+db.url=jdbc:mysql://127.0.0.1:3306/dental_school?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8&createDatabaseIfNotExist=true
+db.user=root
+db.password=
