@@ -1,31 +1,53 @@
 package dental.database;
 
 import dental.util.SecurityUtils;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Properties;
 
 /**
- * Gestionnaire de base de données relationnelle SQLite.
+ * Gestionnaire de base de données relationnelle MySQL.
  * Implémente :
- * - Le chargement du pilote JDBC SQLite
- * - La création automatique des tables si elles n'existent pas
+ * - Le chargement du pilote JDBC MySQL (Connector/J)
+ * - La création automatique de la base, des tables si elles n'existent pas
  * - L'initialisation des utilisateurs et patients de test (Seed)
  * - L'utilisation systématique de requêtes préparées (sécurité contre injection SQL)
+ *
+ * Configuration, par ordre de priorité :
+ *   1. Variables d'environnement : DB_URL, DB_USER, DB_PASSWORD
+ *   2. Propriétés système : db.url, db.user, db.password
+ *   3. Fichier db.properties à la racine du projet (voir db.properties.example)
+ *   4. Valeurs locales par défaut : 127.0.0.1:3306, base dental_school,
+ *      utilisateur root, sans mot de passe (XAMPP / docker-compose.yml)
  */
 public final class DatabaseManager {
 
-    private static final String DB_URL = "jdbc:sqlite:dental.db";
+    private static final String DEFAULT_URL =
+            "jdbc:mysql://127.0.0.1:3306/dental_school"
+            + "?useSSL=false"
+            + "&allowPublicKeyRetrieval=true"
+            + "&serverTimezone=UTC"
+            + "&characterEncoding=UTF-8"
+            + "&createDatabaseIfNotExist=true";
+    private static final String DEFAULT_USER = "root";
+    private static final String DEFAULT_PASSWORD = "";
+
+    private static Properties configFichier;
 
     static {
-        // Enregistrement explicite du pilote JDBC SQLite
+        // Enregistrement explicite du pilote JDBC MySQL
         try {
-            Class.forName("org.sqlite.JDBC");
+            Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
-            System.err.println("ERREUR : Pilote org.sqlite.JDBC introuvable dans le classpath !");
+            System.err.println("ERREUR : Pilote com.mysql.cj.jdbc.Driver introuvable dans le classpath !");
+            System.err.println("Vérifiez que lib/mysql-connector-j.jar est présent (compile.bat le télécharge).");
             e.printStackTrace();
         }
     }
@@ -33,11 +55,45 @@ public final class DatabaseManager {
     private DatabaseManager() {
     }
 
+    private static Properties chargerConfigFichier() {
+        if (configFichier != null) {
+            return configFichier;
+        }
+        configFichier = new Properties();
+        try (InputStream in = new FileInputStream("db.properties")) {
+            configFichier.load(in);
+        } catch (IOException e) {
+            // Pas de db.properties : les valeurs locales par défaut sont utilisées.
+        }
+        return configFichier;
+    }
+
+    private static String config(String variableEnv, String propriete, String valeurDefaut) {
+        String valeur = System.getenv(variableEnv);
+        if (valeur != null && !valeur.isEmpty()) {
+            return valeur;
+        }
+        valeur = System.getProperty(propriete);
+        if (valeur != null && !valeur.isEmpty()) {
+            return valeur;
+        }
+        valeur = chargerConfigFichier().getProperty(propriete);
+        if (valeur != null) {
+            return valeur;
+        }
+        return valeurDefaut;
+    }
+
     /**
-     * Ouvre et retourne une nouvelle connexion vers la base de données SQLite.
+     * Ouvre et retourne une nouvelle connexion vers la base de données MySQL.
+     * La base est créée automatiquement si elle n'existe pas encore
+     * (createDatabaseIfNotExist=true dans l'URL par défaut).
      */
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(DB_URL);
+        return DriverManager.getConnection(
+                config("DB_URL", "db.url", DEFAULT_URL),
+                config("DB_USER", "db.user", DEFAULT_USER),
+                config("DB_PASSWORD", "db.password", DEFAULT_PASSWORD));
     }
 
     /**
@@ -48,34 +104,34 @@ public final class DatabaseManager {
 
             // Table des utilisateurs (héritage stocké en table unique avec colonne 'role')
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS users ("
-                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "cin TEXT NOT NULL UNIQUE, "
-                    + "nom TEXT NOT NULL, "
-                    + "prenom TEXT NOT NULL, "
-                    + "email TEXT, "
-                    + "telephone TEXT, "
-                    + "login TEXT NOT NULL UNIQUE, "
-                    + "mot_de_passe TEXT NOT NULL, "
-                    + "role TEXT NOT NULL, "
-                    + "specialite TEXT, "
-                    + "numero_ordre TEXT, "
-                    + "date_embauche TEXT"
-                    + ");");
+                    + "id INT PRIMARY KEY AUTO_INCREMENT, "
+                    + "cin VARCHAR(20) NOT NULL UNIQUE, "
+                    + "nom VARCHAR(100) NOT NULL, "
+                    + "prenom VARCHAR(100) NOT NULL, "
+                    + "email VARCHAR(150), "
+                    + "telephone VARCHAR(30), "
+                    + "login VARCHAR(50) NOT NULL UNIQUE, "
+                    + "mot_de_passe VARCHAR(255) NOT NULL, "
+                    + "role VARCHAR(20) NOT NULL, "
+                    + "specialite VARCHAR(150), "
+                    + "numero_ordre VARCHAR(50), "
+                    + "date_embauche DATE"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
             // Table des patients
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS patients ("
-                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                    + "cin TEXT NOT NULL UNIQUE, "
-                    + "nom TEXT NOT NULL, "
-                    + "prenom TEXT NOT NULL, "
-                    + "sexe TEXT NOT NULL, "
-                    + "age INTEGER NOT NULL, "
-                    + "telephone TEXT, "
-                    + "email TEXT, "
-                    + "adresse TEXT, "
-                    + "mutuelle TEXT, "
+                    + "id INT PRIMARY KEY AUTO_INCREMENT, "
+                    + "cin VARCHAR(20) NOT NULL UNIQUE, "
+                    + "nom VARCHAR(100) NOT NULL, "
+                    + "prenom VARCHAR(100) NOT NULL, "
+                    + "sexe VARCHAR(10) NOT NULL, "
+                    + "age INT NOT NULL, "
+                    + "telephone VARCHAR(30), "
+                    + "email VARCHAR(150), "
+                    + "adresse VARCHAR(255), "
+                    + "mutuelle VARCHAR(100), "
                     + "antecedents TEXT"
-                    + ");");
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
             // Données initiales pour les utilisateurs si la table est vide
             seederUtilisateurs(conn);
@@ -84,7 +140,9 @@ public final class DatabaseManager {
             seederPatients(conn);
 
         } catch (SQLException e) {
-            System.err.println("Erreur lors de l'initialisation de la base SQLite : " + e.getMessage());
+            System.err.println("Erreur lors de l'initialisation de la base MySQL : " + e.getMessage());
+            System.err.println("Vérifiez que MySQL est démarré (XAMPP ou docker compose up -d) "
+                    + "et que db.properties / DB_URL / DB_USER / DB_PASSWORD sont corrects.");
             e.printStackTrace();
         }
     }

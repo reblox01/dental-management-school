@@ -1,0 +1,26 @@
+# MySQL 8 local pour Dental Management (School).
+#   docker compose up -d
+# Correspond aux valeurs par defaut de l'application :
+# 127.0.0.1:3306, base dental_school, root, sans mot de passe.
+# L'application cree la base, les tables et les donnees de test au premier lancement.
+# Developpement local uniquement, port lie a 127.0.0.1.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: dental-school-mysql
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: dental_school
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - dental-school-mysql-data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dental-school-mysql-data:

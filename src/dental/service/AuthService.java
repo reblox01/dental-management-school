@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Service d'authentification combinant :
- * - La persistance SQLite via UserDAO
+ * - La persistance MySQL via UserDAO
  * - Le hachage sécurisé SHA-256 via SecurityUtils
  * - La gestion rigoureuse des exceptions (Step 3)
  */
@@ -43,7 +43,7 @@ public class AuthService {
     }
 
     /**
-     * Authentifie l'utilisateur via SQLite (ou liste de secours si indisponible).
+     * Authentifie l'utilisateur via MySQL (ou liste de secours si indisponible).
      */
     public User authentifier(String login, String motDePasse)
             throws ChampObligatoireException, UtilisateurIntrouvableException, MotDePasseInvalideException {
@@ -58,11 +58,11 @@ public class AuthService {
         String loginNettoye = login.trim();
         User utilisateur = null;
 
-        // 1. Essai d'interrogation de la base SQLite
+        // 1. Essai d'interrogation de la base MySQL
         try {
             utilisateur = userDAO.findByLogin(loginNettoye);
         } catch (SQLException e) {
-            System.err.println("Avertissement : échec interrogation SQLite (" + e.getMessage() + "), recours au cache.");
+            System.err.println("Avertissement : échec interrogation MySQL (" + e.getMessage() + "), recours au cache.");
         }
 
         // 2. Repli en mémoire si la base n'a pas répondu
