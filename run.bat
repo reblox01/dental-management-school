@@ -3,4 +3,4 @@ echo ==============================================
 echo  Lancement - Dental Management (School)
 echo ==============================================
 
-java -cp "bin;lib/*" dental.Main
+java -Xms32m -Xmx256m -XX:+UseSerialGC -cp "bin;lib/*" dental.Main
